@@ -1,0 +1,67 @@
+// FraudAgent.astra
+//
+// STUB — core research IP, left for the founder to implement.
+//
+// One instance, spawned by AuctioneerAgent's +!start_server plan.
+// Observes every bid across every auction and raises FraudSignal facts
+// (see packages/shared/src/types/auction.types.ts FraudSignal) consumed by
+// AuctionResource's fraudFlags field and surfaced to both the consumer app
+// (quotes.tsx) and the insurer dashboard.
+//
+// Syntax follows AgentSpeak(L)/Jason-style BDI conventions — validate
+// against guide.astralanguage.com before relying on exact syntax.
+
+uses auction.
+uses fipa.
+
+// --- Beliefs -----------------------------------------------------------
+
+// bid_pattern(BidderId, RecentBidAmounts) — rolling window per bidder,
+// used for anomalous_price and timing_anomaly detection.
+
+// flagged_agents(BidderId, Reason) — agents currently under suspicion;
+// consulted before escalating a new signal to avoid duplicate flags for
+// the same ongoing pattern.
+
+// anomaly_thresholds(...) — tunable detection thresholds. Not exposed via
+// REST at TRL 5 (no dashboard surface for fraud tuning yet) — hardcode
+// reasonable defaults here for now.
+
+// --- Plans ---------------------------------------------------------------
+
+/*
+ * +bid_received(AuctionId, BidderId, Amount)
+ *
+ * Fired by AuctionModule.recordBid via runtime.fireEvent("FraudAgent",
+ * "bid_received", ...) for every valid bid, in real time as the auction is
+ * still open. Should update bid_pattern/2 and trigger
+ * !check_anomalies(AuctionId) incrementally rather than only at close, so
+ * fraud signals can potentially cancel an auction before it completes.
+ */
++bid_received(AuctionId, BidderId, Amount) <-
+    .print("FraudAgent: bid_received stub — no anomaly detection implemented").
+
+/*
+ * +!check_anomalies(AuctionId)
+ *
+ * Should check the current auction's bids against:
+ *   - anomalous_price: a bid wildly inconsistent with the bidder's own
+ *     bid_pattern history for similar risk vectors.
+ *   - timing_anomaly: bids submitted suspiciously close to the bid window
+ *     boundary in a way that suggests information leakage between bidders.
+ */
++!check_anomalies(AuctionId) <-
+    .print("FraudAgent: check_anomalies stub for ", AuctionId).
+
+/*
+ * +!flag_if_collusion(AuctionId, BidderIds)
+ *
+ * Should detect shill_bid and collusion_pattern signals — e.g. two bidders
+ * whose bid_price/proposedPremium pairs move in lockstep across many
+ * auctions in a way inconsistent with independent pricing strategies.
+ * On detection, append a FraudSignal via auction state (TODO: expose an
+ * auction.flag_fraud/2 action on AuctionModule once this plan is
+ * implemented — not yet added since no caller exists for it at TRL 5).
+ */
++!flag_if_collusion(AuctionId, BidderIds) <-
+    .print("FraudAgent: flag_if_collusion stub for ", AuctionId).

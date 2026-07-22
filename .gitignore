@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Build output
+dist/
+build/
+target/
+*.tsbuildinfo
+
+# Env
+.env
+.env.local
+*.pem
+
+# Expo / React Native
+.expo/
+.expo-shared/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Java / Maven
+*.class
+.mvn/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Terraform/CDK
+cdk.out/
+.cdk.staging/
+
+# Misc
+coverage/
+.turbo/

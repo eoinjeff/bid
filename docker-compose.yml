@@ -1,0 +1,97 @@
+services:
+  # Community Solid Server — the underlying pod storage engine.
+  css:
+    image: solidproject/community-server:latest
+    ports: ["3000:3000"]
+    command: -c @css:config/file.json -f /data
+    volumes: ["css-data:/data"]
+
+  # Pod Service — DataVault's abstraction over CSS: provisioning, WebID
+  # issuance, consent-gated data access, and the Solid-OIDC issuer.
+  pod-service:
+    build:
+      context: .
+      dockerfile: packages/pod-service/Dockerfile
+    ports: ["3001:3001"]
+    environment:
+      CSS_BASE_URL: http://css:3000
+      OIDC_ISSUER_URL: http://localhost:3001
+      REDIS_URL: redis://redis:6379
+      POD_STORAGE_BASE: /pods
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on: [css, redis]
+
+  # ASTRA Auction Service — the MAMS multi-agent auction engine.
+  # NOTE: this build will fail until `astra-core` is a resolvable Maven
+  # dependency (see packages/astra-auction/README.md "Getting astra-core").
+  # Every other service in this file works without it.
+  astra-auction:
+    build: ./packages/astra-auction
+    ports: ["8080:8080"]
+    environment:
+      AUCTION_PORT: 8080
+      EXCHANGE_CALLBACK_URL: http://exchange-service:8000/api/webhooks/auction-complete
+      BID_CALLBACK_URL: http://exchange-service:8000/api/webhooks/bid-received
+      REDIS_URL: redis://redis:6379
+      LOG_LEVEL: INFO
+    depends_on: [redis]
+
+  # Exchange Service — thin Python orchestration layer: PII firewall, ASTRA
+  # HTTP client, insurer registry, bid analytics.
+  exchange-service:
+    build: ./packages/exchange-service
+    ports: ["8000:8000"]
+    environment:
+      POD_SERVICE_URL: http://pod-service:3001
+      ASTRA_AUCTION_URL: http://astra-auction:8080
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://datavault:${DB_PASSWORD}@postgres:5432/datavault
+      INTERNAL_JWT_SECRET: ${JWT_SECRET}
+      EXCHANGE_WEB_ID: https://exchange.datavault.ie/webid#me
+    depends_on: [pod-service, astra-auction, postgres, redis]
+
+  # API Gateway — public entrypoint: JWT auth, rate limiting, CORS,
+  # proxying to pod-service and exchange-service.
+  api-gateway:
+    build:
+      context: .
+      dockerfile: packages/api-gateway/Dockerfile
+    ports: ["4000:4000"]
+    environment:
+      POD_SERVICE_URL: http://pod-service:3001
+      EXCHANGE_SERVICE_URL: http://exchange-service:8000
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on: [pod-service, exchange-service]
+
+  # Insurer Dashboard — sell-side SaaS.
+  insurer-dashboard:
+    build:
+      context: .
+      dockerfile: packages/insurer-dashboard/Dockerfile
+    ports: ["5173:5173"]
+    environment:
+      VITE_API_URL: http://localhost:4000
+    depends_on: [api-gateway]
+
+  # Redis — consent-grant TTLs/pub-sub, pod metadata cache, ASTRA auction
+  # state durability.
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    volumes: ["redis-data:/data"]
+
+  # PostgreSQL — exchange-service metadata: insurer registry, bid
+  # strategies, auction/bid history for analytics.
+  postgres:
+    image: postgres:16-alpine
+    ports: ["5432:5432"]
+    environment:
+      POSTGRES_DB: datavault
+      POSTGRES_USER: datavault
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+
+volumes:
+  css-data:
+  redis-data:
+  postgres-data:

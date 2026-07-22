@@ -1,0 +1,82 @@
+// BidderAgent.astra
+//
+// STUB — core research IP, left for the founder to implement.
+//
+// One instance of this agent is spawned per registered insurer (by
+// AuctioneerAgent's +!start_server plan). This is where the actual bid
+// decision-making — the part that makes this a genuine multi-agent system
+// rather than a rules engine — belongs. Deliberately NOT simulated
+// anywhere in the Java layer (see AuctionModule.java's class docstring):
+// until this file is implemented, no bids are ever produced.
+//
+// Syntax follows AgentSpeak(L)/Jason-style BDI conventions (the family
+// ASTRA is derived from) — validate against guide.astralanguage.com before
+// relying on exact syntax.
+
+uses http.
+uses auction.
+uses fipa.
+
+// --- Beliefs -----------------------------------------------------------
+
+// bid_rules(MaxClaimsLast3Years, MinNcbYears, ExcludedAgeBands,
+//           ExcludedPostcodeAreas, MaxVehicleValueBand, BaseLeadPrice,
+//           NcbMultiplier, ClaimsPenalty, AggressiveMode)
+//   — mirrors packages/shared/src/types/insurer.types.ts BidRules.
+//     Initial value set at agent spawn from the insurer's registration;
+//     updated at runtime by +!update_strategy (see StrategyResource.java's
+//     PUT /bidders/:id/strategy, which fires this via runtime.fireEvent).
+
+// budget_remaining(EUR) — decremented on each submitted bid; reset daily.
+//     Enforces bid_rules' maxDailyBudget.
+
+// bids_this_hour(Count) — enforces bid_rules' maxBidsPerHour; reset hourly.
+
+// win_history(AuctionId, Won) — retained for sell-side analytics
+// (exchange-service's GET /api/insurers/:id/analytics reads this via
+// GET /bidders/:id/state).
+
+// --- Plans ---------------------------------------------------------------
+
+/*
+ * +!evaluate_rfq(RfqId, RiskVector)
+ *
+ * Fired when this agent receives a "cfp" (call-for-proposals) from
+ * AuctioneerAgent — i.e. +fipa_message(cfp, auctioneer, RfqContent) should
+ * trigger this goal with the parsed RiskVector.
+ *
+ * This is THE core BDI reasoning plan. It should:
+ *   1. Check RiskVector against bid_rules' exclusion criteria
+ *      (excludedAgeBands, excludedPostcodeAreas, maxClaimsLast3Years,
+ *      minNcbYears, maxVehicleValueBand). If excluded, do nothing (no bid).
+ *   2. Check budget_remaining and bids_this_hour against bid_rules'
+ *      maxDailyBudget / maxBidsPerHour. If exhausted, do nothing.
+ *   3. Compute a proposed premium and lead-fee bid price from RiskVector
+ *      and bid_rules (baseLeadPrice, ncbMultiplier, claimsPenalty,
+ *      aggressiveMode) — this pricing model is the founder's actuarial/
+ *      research IP and is intentionally not sketched further here.
+ *   4. If eligible, trigger !submit_bid(AuctionId, BidContent).
+ */
++!evaluate_rfq(RfqId, RiskVector) <-
+    .print("BidderAgent: evaluate_rfq stub for RFQ ", RfqId, " — no bid decision implemented").
+
+/*
+ * +!submit_bid(AuctionId, BidContent)
+ *
+ * Sends the bid back to AuctioneerAgent as a FIPA "propose" message, and
+ * decrements budget_remaining / increments bids_this_hour.
+ */
++!submit_bid(AuctionId, BidContent) <-
+    fipa.send(propose, auctioneer, BidContent).
+
+/*
+ * +!update_strategy(NewRules)
+ *
+ * Fired by StrategyResource.java (PUT /bidders/:id/strategy) via
+ * runtime.fireEvent(agentId, "update_strategy", rulesJson) — this is the
+ * no-restart-required runtime reconfiguration path from the sell-side SaaS
+ * dashboard's BidStrategy page. Should parse NewRules and replace the
+ * current bid_rules/9 belief atomically.
+ */
++!update_strategy(NewRules) <-
+    .print("BidderAgent: update_strategy stub — new rules received but not applied").

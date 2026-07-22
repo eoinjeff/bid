@@ -1,0 +1,129 @@
+// AuctioneerAgent.astra
+//
+// STUB — core research IP, left for the founder to implement.
+//
+// This is the root agent launched by AuctionMain (see
+// runtime.launchAgent("AuctioneerAgent", ...)). Per the MAMS pattern
+// (Collier et al., WWW '19) it orchestrates the whole auction lifecycle and
+// is responsible for spawning the other three agents (BidderAgent
+// instances, FraudAgent, ResultAgent) as children.
+//
+// Syntax here follows AgentSpeak(L)/Jason-style BDI conventions, which is
+// the family ASTRA is derived from — validate against the current ASTRA
+// language reference (guide.astralanguage.com) before relying on exact
+// syntax; the intent of each belief/plan is the part that matters for
+// picking this up.
+
+// --- Modules --------------------------------------------------------------
+// Gives this agent the ASTRA actions described in HttpModule.java,
+// AuctionModule.java, and FipaAclModule.java (http.*, auction.*, fipa.*).
+uses http.
+uses auction.
+uses fipa.
+
+// --- Beliefs ---------------------------------------------------------------
+
+// registered_bidder(BidderId, InboxUrl) — one fact per insurer currently
+// registered in the MAS. Populated when the exchange-service's
+// POST /api/insurers/register notifies this agent to spawn a new
+// BidderAgent (see BidderAgent.astra). Read by +!run_auction to know who
+// to broadcast an RFQ to.
+// registered_bidder(axa_ie_mock, "http://localhost:8080/bidders/axa-ie-mock/inbox").
+
+// active_auction(AuctionId, RfqId, Status) — mirrors AuctionModule's
+// in-memory state (kept here too so BDI plans can reason over it without
+// crossing back into Java on every decision).
+
+// bid_history(AuctionId, BidderId, Amount) — retained after an auction
+// closes, for the FraudAgent's collusion/anomaly detection and for
+// sell-side analytics.
+
+// --- Initial goal ------------------------------------------------------
+!start_server.
+
+// --- Plans ---------------------------------------------------------------
+
+/*
+ * +!start_server
+ *
+ * Runs once at agent launch. Should:
+ *   1. Register this agent's REST resources via http.register_resource/3
+ *      (POST /auctioneer/inbox is actually already handled directly in
+ *      Java by InboxResource for fast validation — see its Javadoc — but
+ *      any additional agent-level endpoints belong here).
+ *   2. For each insurer expected at startup (or dynamically, as
+ *      POST /api/insurers/register events arrive), spawn a BidderAgent
+ *      instance from BidderAgent.astra and register it as
+ *      registered_bidder(Id, InboxUrl).
+ *   3. Spawn one FraudAgent instance (FraudAgent.astra).
+ *   4. Spawn one ResultAgent instance (ResultAgent.astra).
+ */
++!start_server <-
+    // TODO(founder): spawn child agents; register additional resources.
+    .print("AuctioneerAgent: start_server stub — no child agents spawned yet").
+
+/*
+ * +http_request(RequestId, Method, Path, Body)
+ *
+ * Fired by HttpModule for any inbound request routed to a plan-based
+ * resource (registered via http.register_resource/3, as opposed to the
+ * Java-handled resources like InboxResource/AuctionResource). Not
+ * currently used by any route in this scaffold, but kept as the canonical
+ * shape for future agent-level REST resources.
+ */
++http_request(RequestId, Method, Path, Body) <-
+    // TODO(founder): route on Method/Path, eventually call http.respond/3.
+    http.respond(RequestId, 501, "{\"error\":\"Not implemented\"}").
+
+/*
+ * +!run_auction(RfqId)
+ *
+ * The core auction orchestration goal. In the current build,
+ * InboxResource.java calls auction.create/3 and auction.broadcast_rfq/2
+ * directly in Java for latency and validation reasons (see its Javadoc).
+ * This plan is the BDI-native equivalent the founder may prefer to move
+ * broadcast logic into, once bidder *selection* itself needs reasoning
+ * (e.g. only inviting bidders whose belief base suggests they're likely to
+ * be eligible, rather than broadcasting to everyone registered).
+ *
+ * Should:
+ *   1. Read the RFQ's risk vector from belief/parameter.
+ *   2. Determine which registered_bidder/2 facts are eligible.
+ *   3. fipa.broadcast("cfp", EligibleBidderIds, RfqContent).
+ *   4. Trigger !collect_bids(AuctionId) after the bid window.
+ */
++!run_auction(RfqId) <-
+    .print("AuctioneerAgent: run_auction stub for ", RfqId).
+
+/*
+ * +!collect_bids(AuctionId)
+ *
+ * Waits out the bid window (see RFQ.bidWindowSeconds), then triggers
+ * auction.close/1 and !determine_winner(AuctionId). Bids themselves arrive
+ * via +fipa_message(propose, BidderId, BidContent) below and are recorded
+ * incrementally through auction.record_bid/3 — this plan's job is purely
+ * the timing/closing transition.
+ */
++!collect_bids(AuctionId) <-
+    .print("AuctioneerAgent: collect_bids stub for ", AuctionId).
+
+/*
+ * +!determine_winner(AuctionId)
+ *
+ * Delegates ranking to ResultAgent (fipa.send("inform", result_agent, ...))
+ * rather than ranking directly — keeps "who won" as ResultAgent's
+ * responsibility per the agent topology in the README.
+ */
++!determine_winner(AuctionId) <-
+    .print("AuctioneerAgent: determine_winner stub for ", AuctionId).
+
+/*
+ * +fipa_message(propose, BidderId, BidContent)
+ *
+ * Fired when a BidderAgent responds to a "cfp" with a "propose" — i.e. a
+ * bid. Should validate BidContent against the bidder's declared
+ * bid_rules/1 (defence in depth against a misbehaving/compromised agent),
+ * then call auction.record_bid/3.
+ */
++fipa_message(propose, BidderId, BidContent) <-
+    .print("AuctioneerAgent: received bid from ", BidderId, " — recording stub").

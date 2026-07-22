@@ -1,0 +1,50 @@
+# NOTE: this image will not build until `astra-core` is a resolvable Maven
+# dependency — see packages/astra-auction/README.md "Getting astra-core".
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: astra-auction
+  labels: { app: astra-auction }
+spec:
+  # Single replica: ASTRA agent belief state is in-memory per-JVM and there
+  # is no cluster/multi-node support yet — see astra-stack.ts's docstring
+  # for the same constraint in the AWS deployment target.
+  replicas: 1
+  selector:
+    matchLabels: { app: astra-auction }
+  template:
+    metadata:
+      labels: { app: astra-auction }
+    spec:
+      containers:
+        - name: astra-auction
+          image: datavault/astra-auction:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: AUCTION_PORT
+              value: "8080"
+            - name: EXCHANGE_CALLBACK_URL
+              value: "http://exchange-service:8000/api/webhooks/auction-complete"
+            - name: BID_CALLBACK_URL
+              value: "http://exchange-service:8000/api/webhooks/bid-received"
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+            - name: LOG_LEVEL
+              value: "INFO"
+          readinessProbe:
+            httpGet: { path: /auctioneer/state, port: 8080 }
+            initialDelaySeconds: 10
+          livenessProbe:
+            httpGet: { path: /auctioneer/state, port: 8080 }
+            initialDelaySeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: astra-auction
+spec:
+  selector: { app: astra-auction }
+  ports:
+    - port: 8080
+      targetPort: 8080

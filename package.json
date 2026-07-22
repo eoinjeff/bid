@@ -1,0 +1,17 @@
+{
+  "name": "datavault",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal data infrastructure and insurance auction exchange — TRL 5 prototype monorepo.",
+  "workspaces": [
+    "packages/shared",
+    "packages/pod-service",
+    "packages/api-gateway",
+    "packages/insurer-dashboard",
+    "packages/consumer-app"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=packages/shared && npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

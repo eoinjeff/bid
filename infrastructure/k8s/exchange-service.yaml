@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: exchange-service
+  labels: { app: exchange-service }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: exchange-service }
+  template:
+    metadata:
+      labels: { app: exchange-service }
+    spec:
+      containers:
+        - name: exchange-service
+          image: datavault/exchange-service:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: POD_SERVICE_URL
+              value: "http://pod-service:3001"
+            - name: ASTRA_AUCTION_URL
+              value: "http://astra-auction:8080"
+            - name: REDIS_URL
+              value: "redis://redis:6379"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: datavault-secrets, key: database-url }
+            - name: INTERNAL_JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: datavault-secrets, key: jwt-secret }
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: exchange-service
+spec:
+  selector: { app: exchange-service }
+  ports:
+    - port: 8000
+      targetPort: 8000

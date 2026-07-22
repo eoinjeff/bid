@@ -1,0 +1,68 @@
+// ResultAgent.astra
+//
+// STUB — core research IP, left for the founder to implement.
+//
+// One instance, spawned by AuctioneerAgent's +!start_server plan.
+// Owns "who won" as a dedicated responsibility, separate from
+// AuctioneerAgent's orchestration and FraudAgent's monitoring — keeps
+// ranking/notification logic independently testable and replaceable
+// (e.g. swapping in a different auction-clearing rule later) without
+// touching orchestration.
+//
+// Syntax follows AgentSpeak(L)/Jason-style BDI conventions — validate
+// against guide.astralanguage.com before relying on exact syntax.
+
+uses http.
+uses auction.
+uses fipa.
+
+// --- Beliefs -----------------------------------------------------------
+
+// completed_auctions(AuctionId, WinnerId, ClosedAt) — retained for
+// GET /results/:auction_id and for cross-auction analytics.
+
+// ranking_criteria(Criterion) — currently always "lowest_proposed_premium"
+// (see AuctionModule.rankBids, which the Java layer already implements
+// this way independent of this agent — see plan comments below for how
+// that division of responsibility should evolve).
+
+// --- Plans ---------------------------------------------------------------
+
+/*
+ * +auction_closed(AuctionId)
+ *
+ * Fired by AuctionModule.close via runtime.fireEvent("ResultAgent",
+ * "auction_closed", auctionId). Should trigger !rank_bids(AuctionId).
+ *
+ * Note: AuctionModule.rankBids/close already implements a straightforward
+ * lowest-premium ranking directly in Java today (see its Javadoc) so that
+ * GET /auctions/:id has something real to return even before this agent
+ * exists. Once implemented, this plan should be the place ranking
+ * *logic* lives if it needs to become more sophisticated than "sort
+ * ascending" (e.g. weighting by insurer trust score, applying
+ * FraudAgent's flags to exclude a bidder post-hoc) — at that point,
+ * consider adding an auction.set_ranking/2 action so this agent can push
+ * its result back into AuctionModule's state rather than duplicating it.
+ */
++auction_closed(AuctionId) <-
+    .print("ResultAgent: auction_closed stub for ", AuctionId).
+
+/*
+ * +!rank_bids(AuctionId)
+ *
+ * See note above — ranking logic belongs here once it needs to be more
+ * than "sort by proposedPremium ascending".
+ */
++!rank_bids(AuctionId) <-
+    .print("ResultAgent: rank_bids stub for ", AuctionId).
+
+/*
+ * +!notify_exchange(AuctionId, RankedBids)
+ *
+ * Should POST the final AuctionResult to EXCHANGE_CALLBACK_URL
+ * (POST /api/webhooks/auction-complete) via http.post/4 — this is the push
+ * path; exchange-service's astra_client.poll_result is the TRL 5 fallback
+ * for when this isn't wired up yet (see exchange-service README notes).
+ */
++!notify_exchange(AuctionId, RankedBids) <-
+    .print("ResultAgent: notify_exchange stub for ", AuctionId).
