@@ -1,0 +1,28 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<groupId>com.bid</groupId>
+	<artifactId>agent</artifactId>
+	<name>com.bid-agent</name>
+	<description>Base project for ASTRA applications</description>
+	<version>1.0-SNAPSHOT</version>
+	<packaging>jar</packaging>
+
+	<parent>
+		<groupId>com.astralanguage</groupId>
+		<artifactId>astra-base</artifactId>
+		<version>1.4.4</version>
+	</parent>
+
+    <build>
+        <defaultGoal>clean compile astra:deploy</defaultGoal>
+        <plugins>
+            <plugin>
+                <groupId>com.astralanguage</groupId>
+                <artifactId>astra-maven-plugin</artifactId>
+                <version>1.4.4</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>

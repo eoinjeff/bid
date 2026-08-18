@@ -1,0 +1,10 @@
+agent Bidder extends VickreyAuction {
+    module Math math;
+
+    initial !monitor_for_auctions();
+
+    rule +!generate_bid(string id, description("apples"), int bid) {
+        bid = math.randomInt() % 10;
+    }
+
+}

@@ -1,0 +1,7 @@
+agent ReplicatorCommon{
+
+    types replicate {
+        formula replicate(int);
+    }
+
+}

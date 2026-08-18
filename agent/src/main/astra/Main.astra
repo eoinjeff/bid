@@ -1,0 +1,28 @@
+agent Main extends VickreyAuction{
+    module Console console;
+    module Messaging messaging;
+    
+    rule +!main(list args) {
+        console.println("TEST AUCTION SYSTEM");
+        !createBidder("henry");
+        !createBidder("george");
+        
+        list descriptions = [description("apples"), description("pears"), description("oranges")];
+        !run_auctions(0, descriptions);
+        console.println("finished");
+    }
+
+
+    rule +!createBidder(string name) {
+        system.createAgent(name, "Bidder");
+        console.println("Created "+name);
+        +participant(name);
+    }
+
+    rule +!run_auctions(int completed, [funct description|list tail]){
+        !auction("lot-"+(completed+1), description, config(2000, "integer"));
+        system.sleep(5000);
+        if (list_count(tail) > 0) !run_auctions(completed+1, tail);
+    }
+
+}

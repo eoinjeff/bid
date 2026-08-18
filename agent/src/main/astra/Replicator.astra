@@ -1,0 +1,15 @@
+agent Replicator extends ReplicatorCommon{
+    module Console console;
+    module System system;
+
+
+    rule @message(request, string sender, replicate(int value)) {
+        console.println("Created agent with: "+ value );
+        if(value == 5){
+            console.println("Limit reached - replication stopped");
+        } else {
+            system.createAgent("agt_"+value, "Replicator");
+            send(request, "agt_"+value, replicate(value+1));
+        }
+    }
+}
